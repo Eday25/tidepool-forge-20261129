@@ -34,6 +34,7 @@ Plain canvas 2D and a position-based physics of its own:
 | `game/src/toolbar.js` | which part is in hand |
 | `game/src/render.js` | the shore, the sea, the parts, the HUD, the title |
 | `game/src/shots.js` | the four staged moments behind the screenshots |
+| `game/src/scenes.js` | the four staged moments behind the scenes and screenshots |
 | `game/src/main.js` | the loop, the input, the camera |
 
 `main.ts` copies `game/` and `screenshots/` to `/output` and writes the dossier

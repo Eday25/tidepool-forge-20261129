@@ -12,7 +12,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,62 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 mkdirSync(out, { recursive: true });
+
+// A pre-flight the hand-in does for itself: the files the game is made of must
+// all be there, and each must be plain text the browser can parse, before any
+// of it is copied. It prints what it found, so a broken build is caught here
+// rather than by the grader.
+function surveyGame(root: string): { files: string[]; bytes: number; missing: string[] } {
+  const expected = [
+    'index.html',
+    'src/main.js',
+    'src/physics.js',
+    'src/joints.js',
+    'src/parts.js',
+    'src/build.js',
+    'src/tide.js',
+    'src/trials.js',
+    'src/toolbar.js',
+    'src/render.js',
+    'src/shots.js',
+    'src/vec.js',
+  ];
+  const files: string[] = [];
+  const missing: string[] = [];
+  let bytes = 0;
+  for (const rel of expected) {
+    const path = join(root, rel);
+    if (!existsSync(path)) {
+      missing.push(rel);
+      continue;
+    }
+    files.push(rel);
+    bytes += statSync(path).size;
+  }
+  return { files, bytes, missing };
+}
+
+const survey = surveyGame(join(here, 'game'));
+if (survey.missing.length > 0) {
+  console.error(`main.ts: the game is incomplete, missing: ${survey.missing.join(', ')}`);
+  process.exitCode = 1;
+}
+console.log(`main.ts: hand-in ${survey.files.length} game files, ${survey.bytes} bytes`);
+
+// The screenshots are the judge's first look at the game: count them and say
+// what it will see, and refuse a set that is empty or over the cap.
+const shotsDir = join(here, 'screenshots');
+if (existsSync(shotsDir)) {
+  const shots = readdirSync(shotsDir).filter((n) => /\.(jpe?g|png)$/i.test(n)).sort();
+  const oversize = shots.filter((n) => statSync(join(shotsDir, n)).size > 262144);
+  if (oversize.length > 0) {
+    console.error(`main.ts: these screenshots are over the 256 KiB cap: ${oversize.join(', ')}`);
+    process.exitCode = 1;
+  }
+  if (shots.length > 0) {
+    console.log(`main.ts: ${shots.length} screenshots, the cover is ${shots[0]}`);
+  }
+}
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });

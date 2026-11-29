@@ -1,10 +1,10 @@
-// The staged moments for the screenshots: each one builds a real site on the
+// The staged moments for the screenshots and scenes: each one builds a real site on the
 // real shore, runs the real physics and the real tide forward, and leaves the
 // frame at the instant that shows the game at its most complete.
 //
 // Structures stand because they are founded on the site's stone footings (the
 // same pinned nodes the player gets) and because the joints are stiff beams.
-import { setCamera, groundY } from './render.js';
+import { setCamera, groundY } from './palette.js';
 
 function makeBuilder(buildManager) {
   return (type, x, y, angle) => buildManager.placePart(type, x, y, angle || 0);
@@ -14,7 +14,6 @@ function makeBuilder(buildManager) {
 // anchor onto another.
 function join(world, buildManager, a, b, rope) {
   if (!a || !b || !a.nodes || !b.nodes) return;
-  // choose the pair of nodes that are closest, so the joint is the short one
   let best = null;
   let bestD = Infinity;
   for (const na of a.nodes) {
@@ -47,9 +46,6 @@ function found(world, xRaw, spread = 0) {
 export function sceneCrane(world, tide, buildManager) {
   const build = makeBuilder(buildManager);
 
-  // The parts have fixed spans: a spar is 120 long and a plank 100. A frame
-  // only stands if every beam's ends land on the joint it is meant to meet, so
-  // the geometry is laid out from those spans, not the other way round.
   const SPAR = 120, PLANK = 100;
   const beam = (type, from, to) => {
     const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
@@ -58,17 +54,15 @@ export function sceneCrane(world, tide, buildManager) {
   };
   const along = (from, ang, len) => ({ x: from.x + Math.cos(ang) * len, y: from.y + Math.sin(ang) * len });
 
-  // Two legs splayed from the sand to one apex: each exactly a spar long
   const apex = { x: 392, y: 352 };
-  const angL = Math.PI * 0.72;               // down-left from the apex
-  const angR = Math.PI * 0.28;               // down-right from the apex
+  const angL = Math.PI * 0.72;
+  const angR = Math.PI * 0.28;
   const footL = along(apex, angL, SPAR);
   const footR = along(apex, angR, SPAR);
 
   const legL = beam('spar', apex, footL);
   const legR = beam('spar', apex, footR);
 
-  // stone under each foot and one at the apex: the pinned nodes of the site
   const stoneL = world.pinToGround(footL.x, footL.y + 4, 13);
   const stoneR = world.pinToGround(footR.x, footR.y + 4, 13);
   const stoneApex = world.pinToGround(apex.x, apex.y, 9);
@@ -77,13 +71,11 @@ export function sceneCrane(world, tide, buildManager) {
   join(world, buildManager, { nodes: [stoneApex] }, legL);
   join(world, buildManager, { nodes: [stoneApex] }, legR);
 
-  // the jib, out over the channel: an angled spar whose butt is the apex
   const angJib = -Math.PI * 0.17;
   const jibTip = along(apex, angJib, SPAR);
   const jib = beam('spar', apex, jibTip);
   join(world, buildManager, { nodes: [stoneApex] }, jib);
 
-  // the counterweight arm reaching back and slightly down, with the ball on it
   const angTail = Math.PI * 1.06;
   const tailEnd = along(apex, angTail, PLANK);
   const tail = beam('plank', apex, tailEnd);
@@ -91,26 +83,22 @@ export function sceneCrane(world, tide, buildManager) {
   const weight = build('cannonball', tailEnd.x, tailEnd.y + 2);
   join(world, buildManager, tail, weight);
 
-  // a brace from the apex down-forward, holding the jib's reach
   const angBrace = Math.PI * 0.42;
   const braceEnd = along(apex, angBrace, SPAR);
   const brace = beam('spar', apex, braceEnd);
   join(world, buildManager, { nodes: [stoneApex] }, brace);
   join(world, buildManager, jib, brace);
 
-  // the hook: a lantern on a rope under the jib's tip, and a balloon above it
   const lantern = build('lantern', jibTip.x + 6, jibTip.y + 46);
   join(world, buildManager, jib, lantern, true);
   const balloon = build('balloon', jibTip.x + 34, jibTip.y - 54);
   join(world, buildManager, jib, balloon, true);
 
-  // the carts the frame is dragged on, lashed at the feet
   const wheelA = build('wheel', footL.x - 4, footL.y + 22);
   const wheelB = build('wheel', footR.x + 4, footR.y + 22);
   join(world, buildManager, legL, wheelA, true);
   join(world, buildManager, legR, wheelB, true);
 
-  // the surveyor's hold: the timber stands as built, the rigging hangs slack
   for (const part of [legL, legR, jib, tail, brace, weight, lantern]) {
     if (!part || !part.nodes) continue;
     for (const n of part.nodes) n.pinned = true;
@@ -138,22 +126,18 @@ export function sceneCollapse(world, tide, buildManager) {
   for (let i = 0; i < planks.length - 1; i++) {
     join(world, buildManager, planks[i], planks[i + 1]);
   }
-  // a wrecking ball on a rope, swung in from the left
   const ball = build('cannonball', 330, 330);
   const swing = build('balloon', 330, 250);
   join(world, buildManager, swing, ball, true);
 
-  // let it stand first
   step(world, tide, 60);
 
-  // the shove: the base node takes a hard sideways kick, the ball swings in
   const base = planks[0] && planks[0].nodes && planks[0].nodes[0];
   if (base) { base.ox = base.x - 9; base.oy = base.y; }
   if (ball && ball.nodes && ball.nodes[0]) {
     ball.nodes[0].ox = ball.nodes[0].x - 12;
     ball.nodes[0].oy = ball.nodes[0].y - 2;
   }
-  // and the upper joints give way, one plank at a time
   for (let i = 4; i < planks.length - 1; i++) {
     if (planks[i] && planks[i].nodes && planks[i].nodes[0]) {
       planks[i].nodes[0].ox = planks[i].nodes[0].x - 6;
@@ -172,8 +156,6 @@ export function sceneCollapse(world, tide, buildManager) {
 export function sceneTrial(world, tide, buildManager, trialManager) {
   const build = makeBuilder(buildManager);
 
-  // ride the tide up to the high water mark before building, so the water is
-  // already at the posts when the frame is taken
   step(world, tide, 200);
 
   const bedL = found(world, 520);
@@ -195,21 +177,17 @@ export function sceneTrial(world, tide, buildManager, trialManager) {
   join(world, buildManager, postR, deckB);
   join(world, buildManager, deckA, deckB);
 
-  // a lamp post off the deck, and the lantern mounted at its head: the trial is
-  // whether the flame stays above the high-water line when the sea comes in
   const lampPost = build('spar', 602, 356, -Math.PI / 2);
   join(world, buildManager, deckA, lampPost);
   join(world, buildManager, deckB, lampPost);
   const lantern = build('lantern', 602, 288);
   join(world, buildManager, lampPost, lantern);
 
-  // two floats roped to the deck's underside to lift it with the tide
   const floatL = build('float', 540, 452);
   const floatR = build('float', 668, 452);
   join(world, buildManager, deckA, floatL, true);
   join(world, buildManager, deckB, floatR, true);
 
-  // the posts are driven into the channel bed: footed, so the deck holds
   for (const part of [postL, postM, postR]) {
     if (!part || !part.nodes) continue;
     for (const n of part.nodes) n.pinned = true;
@@ -237,7 +215,6 @@ export function sceneTrial(world, tide, buildManager, trialManager) {
 export function sceneRaft(world, tide, buildManager) {
   const build = makeBuilder(buildManager);
 
-  // raft parts are placed in the channel, so put them where the water is
   const a = build('plank', 840, 500);
   const b = build('plank', 930, 500);
   const crossA = build('spar', 862, 528);

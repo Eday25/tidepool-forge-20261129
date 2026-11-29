@@ -6,7 +6,7 @@ import { Toolbar } from './toolbar.js';
 import { TrialManager } from './trials.js';
 import { BuildManager } from './build.js';
 import { renderScene, camera, setCamera, screenToWorld, worldToScreen, groundY } from './render.js';
-import { SCENES } from './shots.js';
+import { SCENES } from './scenes.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
