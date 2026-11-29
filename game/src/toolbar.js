@@ -23,6 +23,10 @@ export class Toolbar {
     }
   }
 
+  get selectedIndex() {
+    return this.types.indexOf(this.selectedType);
+  }
+
   render(ctx, width, height, world, tide, trialManager) {
     // --- TOP LEFT INSPECTOR ---
     ctx.save();

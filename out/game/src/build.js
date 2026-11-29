@@ -73,6 +73,7 @@ export class BuildManager {
     } else if (typeKey === 'wheel') {
       const n1 = this.world.addNode(sx, sy, def.mass, def.radius, false);
       n1.buoyancy = def.buoyancy;
+      n1.isWheel = true;
       nodes.push(n1);
     } else if (typeKey === 'balloon') {
       const n1 = this.world.addNode(sx, sy, def.mass, def.radius, false);
@@ -82,6 +83,7 @@ export class BuildManager {
     } else if (typeKey === 'lantern' || typeKey === 'crate' || typeKey === 'cart') {
       const n1 = this.world.addNode(sx, sy, def.mass, def.radius || 14, false);
       n1.buoyancy = def.buoyancy;
+      if (typeKey === 'cart') n1.isWheel = true;
       nodes.push(n1);
     } else if (typeKey === 'cannonball') {
       const n1 = this.world.addNode(sx, sy, def.mass, def.radius, false);
@@ -152,7 +154,66 @@ export class BuildManager {
 
   removePart(part) {
     if (!part) return;
-    this.world.removePart(part);
+    const partsToRemove = new Set([part]);
+    const removedNodes = new Set();
+
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const p of this.world.parts) {
+        if (partsToRemove.has(p)) continue;
+        let attachedToRemoved = false;
+        if (p.nodes) {
+          for (const n of p.nodes) {
+            for (const c of this.world.constraints.constraints) {
+              if ((c.nodeA === n && (removedNodes.has(c.nodeB) || Array.from(partsToRemove).some(pt => pt.nodes && pt.nodes.includes(c.nodeB)))) ||
+                  (c.nodeB === n && (removedNodes.has(c.nodeA) || Array.from(partsToRemove).some(pt => pt.nodes && pt.nodes.includes(c.nodeA))))) {
+                attachedToRemoved = true;
+                break;
+              }
+            }
+            if (attachedToRemoved) break;
+          }
+        }
+        if (attachedToRemoved) {
+          partsToRemove.add(p);
+          if (p.nodes) {
+            for (const n of p.nodes) removedNodes.add(n);
+          }
+          changed = true;
+        }
+      }
+    }
+
+    if (part.nodes) {
+      for (const n of part.nodes) removedNodes.add(n);
+    }
+    for (const p of partsToRemove) {
+      if (p.nodes) {
+        for (const n of p.nodes) removedNodes.add(n);
+      }
+    }
+
+    // (a) also removes every constraint in world.constraints.constraints that names one of the removed nodes
+    this.world.constraints.constraints = this.world.constraints.constraints.filter(
+      c => !removedNodes.has(c.nodeA) && !removedNodes.has(c.nodeB)
+    );
+
+    // Remove nodes from world.nodes
+    for (const n of removedNodes) {
+      const idx = this.world.nodes.indexOf(n);
+      if (idx !== -1) this.world.nodes.splice(idx, 1);
+    }
+
+    // Remove parts from world.parts
+    this.world.parts = this.world.parts.filter(p => !partsToRemove.has(p));
+
+    // (b) walk world.parts, keep only the parts still connected to a node that is still in world.nodes, and remove the rest. A part with every node gone is always removed.
+    this.world.parts = this.world.parts.filter(p => {
+      if (!p.nodes || p.nodes.length === 0) return false;
+      return p.nodes.some(n => this.world.nodes.includes(n));
+    });
+
     this.saveToURL();
   }
 

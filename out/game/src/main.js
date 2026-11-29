@@ -174,10 +174,13 @@ window.addEventListener('keydown', (e) => {
     // cut the rope nearest the pointer
     if (pointer) {
       const w = screenToWorld(pointer.x, pointer.y);
-      const rope = world.constraints.constraints.find((c) => c.isRope &&
+      const idx = world.constraints.constraints.findIndex((c) => c.isRope &&
         c.nodeA && c.nodeB &&
         Math.hypot((c.nodeA.x + c.nodeB.x) / 2 - w.x, (c.nodeA.y + c.nodeB.y) / 2 - w.y) < 40);
-      if (rope) buildManager.removePart({ nodes: [], type: 'rope', ropeConstraint: rope });
+      if (idx !== -1) {
+        world.constraints.constraints.splice(idx, 1);
+        buildManager.saveToURL();
+      }
     }
   }
 });

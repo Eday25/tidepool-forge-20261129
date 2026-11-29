@@ -10,7 +10,7 @@ export class Tide {
   }
 
   update(dt) {
-    this.time += dt;
+    this.time = (this.time + dt) % this.period;
   }
 
   getPhase() {
