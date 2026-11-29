@@ -1,8 +1,8 @@
 # Tidepool Forge
 
-[![physics sandbox](https://img.shields.io/badge/make.fun-best%20physics%20sandbox%20game-1f6f78)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
-[![built with](https://img.shields.io/badge/built%20with-gemini%20CLI-c9a24a)](https://github.com/Eday25)
-
+[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/Eday25/tidepool-forge-20261129/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/Eday25/tidepool-forge-20261129/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
 
 A physics sandbox on a wet tidal shore, built for make.fun's
 [best physics sandbox game](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300) bounty.
